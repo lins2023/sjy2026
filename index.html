@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>今天吃什么 - 减脂餐摇一摇</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            /* 清新绿 */
+            --primary-dark: #388E3C;
+            --accent-color: #FF9800;
+            /* 活力橙 */
+            --bg-color: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            margin-top: 20px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 8px;
+        }
+
+        p.subtitle {
+            color: var(--text-sub);
+            font-size: 0.9rem;
+        }
+
+        /* 骰子显示区域 */
+        .dice-container {
+            width: 200px;
+            height: 200px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid var(--primary-color);
+        }
+
+        .dice-content {
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            color: var(--primary-dark);
+            transition: transform 0.1s;
+        }
+
+        /* 滚动动画类 */
+        .rolling {
+            animation: shake 0.5s infinite;
+            color: var(--accent-color);
+        }
+
+        @keyframes shake {
+            0% {
+                transform: translate(1px, 1px) rotate(0deg);
+            }
+
+            10% {
+                transform: translate(-1px, -2px) rotate(-1deg);
+            }
+
+            20% {
+                transform: translate(-3px, 0px) rotate(1deg);
+            }
+
+            30% {
+                transform: translate(3px, 2px) rotate(0deg);
+            }
+
+            40% {
+                transform: translate(1px, -1px) rotate(1deg);
+            }
+
+            50% {
+                transform: translate(-1px, 2px) rotate(-1deg);
+            }
+
+            60% {
+                transform: translate(-3px, 1px) rotate(0deg);
+            }
+
+            70% {
+                transform: translate(3px, 1px) rotate(-1deg);
+            }
+
+            80% {
+                transform: translate(-1px, -1px) rotate(1deg);
+            }
+
+            90% {
+                transform: translate(1px, 2px) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(1px, -2px) rotate(-1deg);
+            }
+        }
+
+        /* 按钮样式 */
+        .action-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            box-shadow: 0 4px 6px rgba(76, 175, 80, 0.3);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+            background-color: var(--primary-dark);
+        }
+
+        .action-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 结果弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 400px;
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            transform: translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .dish-title {
+            font-size: 1.4rem;
+            color: var(--primary-dark);
+            font-weight: bold;
+        }
+
+        .dish-cal {
+            background-color: #E8F5E9;
+            color: var(--primary-dark);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .modal-body {
+            margin-bottom: 24px;
+        }
+
+        .recipe-label {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .recipe-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .close-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--text-main);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .close-btn:hover {
+            background-color: black;
+        }
+
+        /* 装饰元素 */
+        .decoration {
+            margin-top: auto;
+            padding-top: 40px;
+            font-size: 0.8rem;
+            color: #999;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>今天吃什么？</h1>
+        <p class="subtitle">减脂餐随机摇号器</p>
+    </header>
+
+    <main>
+        <!-- 骰子/显示区域 -->
+        <div class="dice-container">
+            <div class="dice-content" id="displayArea">?</div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <button class="action-btn" id="rollBtn" onclick="startRoll()">开始摇一摇</button>
+    </main>
+
+    <div class="decoration">
+        <p>健康饮食，快乐生活</p>
+    </div>
+
+    <!-- 结果弹窗 -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="dish-title" id="modalDishName">菜名</div>
+                <div class="dish-cal" id="modalCalories">000 kcal</div>
+            </div>
+            <div class="modal-body">
+                <div class="recipe-label">简易食谱：</div>
+                <div class="recipe-text" id="modalRecipe">
+                    这里是做法...
+                </div>
+            </div>
+            <button class="close-btn" onclick="closeModal()">就吃这个了！</button>
+        </div>
+    </div>
+
+    <script>
+        // 减脂餐数据
+        const dishes = [
+            {
+                name: "鸡胸肉沙拉",
+                calories: "约 350",
+                recipe: "鸡胸肉煮熟撕成丝，混合生菜、黄瓜、小番茄。淋上油醋汁（橄榄油+醋+黑胡椒）。"
+            },
+            {
+                name: "西兰花炒虾仁",
+                calories: "约 200",
+                recipe: "虾仁去线腌制，西兰花焯水。锅中少油，爆香蒜末，下虾仁翻炒变色，加入西兰花炒匀即可。"
+            },
+            {
+                name: "番茄鸡蛋荞麦面",
+                calories: "约 400",
+                recipe: "荞麦面煮熟过凉水。番茄炒出汁，加水煮开，倒入蛋液成蛋花，加入面条，加盐调味。"
+            },
+            {
+                name: "清蒸巴沙鱼",
+                calories: "约 180",
+                recipe: "巴沙鱼解冻切段，铺姜片葱段，淋少许料酒和蒸鱼豉油，水开后蒸8-10分钟。"
+            },
+            {
+                name: "凉拌魔芋丝",
+                calories: "约 80",
+                recipe: "魔芋丝焯水沥干，加入黄瓜丝、蒜末、小米辣、生抽、醋、香油拌匀即可。"
+            },
+            {
+                name: "黑椒牛柳意面",
+                calories: "约 450",
+                recipe: "牛里脊切条用黑胡椒腌制。洋葱青椒切丝。炒熟牛柳，加入蔬菜和煮好的意面，加黑胡椒酱炒匀。"
+            },
+            {
+                name: "豆腐海带汤",
+                calories: "约 120",
+                recipe: "嫩豆腐切块，海带结洗净。锅中水烧开，放入姜片、海带煮5分钟，加入豆腐煮2分钟，加盐和葱花。"
+            },
+            {
+                name: "空气炸锅烤鸡翅",
+                calories: "约 250",
+                recipe: "鸡翅洗净划刀，用生抽、蚝油、料酒、黑胡椒腌制2小时。180度烤15-20分钟，中间翻面。"
+            },
+            {
+                name: "蚝油生菜",
+                calories: "约 100",
+                recipe: "生菜焯水装盘。锅中少油，爆香蒜末，加入蚝油、生抽、水淀粉勾芡，淋在生菜上。"
+            },
+            {
+                name: "玉米粒炒鸡丁",
+                calories: "约 300",
+                recipe: "鸡胸肉切丁用淀粉抓匀，玉米粒焯水。少油炒熟鸡丁，加入玉米粒，加盐和少许糖调味。"
+            },
+            {
+                name: "紫薯银耳羹",
+                calories: "约 150",
+                recipe: "银耳泡发撕碎，紫薯切丁。一起放入锅中炖煮至银耳出胶，紫薯软烂即可。"
+            },
+            {
+                name: "香煎三文鱼",
+                calories: "约 350",
+                recipe: "三文鱼切块，用海盐和黑胡椒腌制。平底锅少油，中小火煎至两面金黄，挤上柠檬汁。"
+            },
+            {
+                name: "杂粮粥",
+                calories: "约 180",
+                recipe: "将糙米、燕麦、红豆、黑米等杂粮混合，浸泡两小时后，放入电饭煲煮成粥。"
+            },
+            {
+                name: "蒜蓉蒸茄子",
+                calories: "约 90",
+                recipe: "茄子切条蒸熟。蒜蓉爆香，加入生抽、醋、少许糖调成酱汁，淋在茄子上。"
+            },
+            {
+                name: "冬瓜丸子汤",
+                calories: "约 220",
+                recipe: "瘦猪肉剁碎加淀粉做成丸子。冬瓜切片。水开后下丸子煮浮，加入冬瓜煮至透明，加盐调味。"
+            },
+            {
+                name: "全麦三明治",
+                calories: "约 320",
+                recipe: "全麦面包烤脆，夹入煎蛋、生菜、番茄片和低脂火腿片。"
+            },
+            {
+                name: "酸辣柠檬虾",
+                calories: "约 200",
+                recipe: "基围虾煮熟去壳。碗中放入柠檬片、小米辣、蒜末、香菜、生抽、醋，放入虾拌匀冷藏一小时。"
+            },
+            {
+                name: "芦笋炒牛肉",
+                calories: "约 280",
+                recipe: "牛肉切片用黑胡椒腌制，芦笋切段焯水。少油快炒牛肉至变色，加入芦笋翻炒，加盐调味。"
+            },
+            {
+                name: "蒸蛋羹",
+                calories: "约 100",
+                recipe: "鸡蛋打散加1.5倍温水，过筛去泡沫，盖上保鲜膜扎孔，水开后蒸8-10分钟，淋上香油和生抽。"
+            },
+            {
+                name: "土豆泥沙拉",
+                calories: "约 250",
+                recipe: "土豆蒸熟压成泥，加入少许牛奶和黑胡椒拌匀。可拌入煮鸡蛋碎和黄瓜丁（不放沙拉酱）。"
+            },
+            {
+                name: "口蘑炒鸡胸肉",
+                calories: "约 220",
+                recipe: "口蘑切片，鸡胸肉切丁。少油炒香鸡丁，加入口蘑炒出汁水，加盐和黑胡椒调味。"
+            },
+            {
+                name: "凉拌木耳",
+                calories: "约 80",
+                recipe: "木耳泡发焯水过凉。加入洋葱丝、香菜、辣椒油、醋、生抽、蒜末拌匀。"
+            },
+            {
+                name: "煎鳕鱼排",
+                calories: "约 300",
+                recipe: "鳕鱼解冻吸干水分，抹上海盐和柠檬汁。平底锅少油，两面煎至金黄熟透。"
+            },
+            {
+                name: "西葫芦炒鸡蛋",
+                calories: "约 180",
+                recipe: "西葫芦切片，鸡蛋炒熟盛出。锅中少油炒香西葫芦，倒入鸡蛋，加盐翻炒均匀。"
+            },
+            {
+                name: "无米炒饭",
+                calories: "约 150",
+                recipe: "用花菜切碎代替米饭。锅中少油，炒鸡蛋碎，加入花菜碎、胡萝卜丁、玉米粒炒匀。"
+            },
+            {
+                name: "白菜炖豆腐",
+                calories: "约 130",
+                recipe: "白菜切段，豆腐切块。锅中炒香姜片，放入白菜炒软，加水炖煮，最后放入豆腐煮5分钟。"
+            },
+            {
+                name: "烤蔬菜拼盘",
+                calories: "约 120",
+                recipe: "南瓜、胡萝卜、西兰花、芦笋切块。刷橄榄油，撒海盐黑胡椒，放入烤箱200度烤20分钟。"
+            },
+            {
+                name: "虾仁滑蛋",
+                calories: "约 200",
+                recipe: "虾仁焯水，鸡蛋打散加少许水和盐。锅中少油，倒入蛋液，半熟时加入虾仁滑熟即可。"
+            },
+            {
+                name: "韩式冷面（减脂版）",
+                calories: "约 350",
+                recipe: "荞麦冷面煮熟过凉水。加入黄瓜丝、梨丝、鸡蛋，倒入由牛肉汤、醋、辣椒粉调制的汤底。"
+            },
+            {
+                name: "青椒肉丝",
+                calories: "约 250",
+                recipe: "瘦肉切丝用淀粉腌制，青椒切丝。少油炒熟肉丝，加入青椒丝大火翻炒，加生抽和盐调味。"
+            }
+        ];
+
+        const displayArea = document.getElementById('displayArea');
+        const rollBtn = document.getElementById('rollBtn');
+        const modal = document.getElementById('resultModal');
+
+        let isRolling = false;
+        let timer = null;
+
+        function startRoll() {
+            if (isRolling) return;
+            isRolling = true;
+            rollBtn.disabled = true;
+            rollBtn.innerText = "随机中...";
+
+            // 添加震动动画
+            displayArea.classList.add('rolling');
+
+            // 快速随机切换文字
+            let counter = 0;
+            const maxCount = 20; // 滚动次数
+
+            timer = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * dishes.length);
+                displayArea.innerText = dishes[randomIndex].name;
+                counter++;
+
+                if (counter >= maxCount) {
+                    stopRoll();
+                }
+            }, 100);
+        }
+
+        function stopRoll() {
+            clearInterval(timer);
+            displayArea.classList.remove('rolling');
+
+            // 最终确定一个结果
+            const finalIndex = Math.floor(Math.random() * dishes.length);
+            const selectedDish = dishes[finalIndex];
+
+            displayArea.innerText = selectedDish.name;
+
+            // 延迟一点显示弹窗，体验更好
+            setTimeout(() => {
+                showModal(selectedDish);
+                isRolling = false;
+                rollBtn.disabled = false;
+                rollBtn.innerText = "再摇一次";
+            }, 300);
+        }
+
+        function showModal(dish) {
+            document.getElementById('modalDishName').innerText = dish.name;
+            document.getElementById('modalCalories').innerText = dish.calories + " kcal";
+            document.getElementById('modalRecipe').innerText = dish.recipe;
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        // 点击遮罩层也可以关闭
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+    </script>
+</body>
+
+</html>
